@@ -1,0 +1,8 @@
+# Versions used for the paper's runs (exact reproduction of the behavior data)
+tensorflow==2.9.2
+numpy>=1.21,<1.24
+scipy>=1.7
+matplotlib>=3.4
+seaborn>=0.11
+tqdm>=4.60
+pytest>=7

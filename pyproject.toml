@@ -1,0 +1,21 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ideal-codesign"
+version = "1.0.0"
+description = "IDEAL: Iterative Design And Learning for multi-agent team co-design of behavior and composition"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Haochen Wu" }]
+requires-python = ">=3.8,<3.11"
+dependencies = ["numpy>=1.21,<1.24", "scipy>=1.7"]
+
+[project.optional-dependencies]
+train = ["tensorflow==2.9.2", "tqdm>=4.60"]
+figures = ["matplotlib>=3.4", "seaborn>=0.11"]
+test = ["pytest>=7"]
+
+[tool.setuptools]
+packages = ["ideal"]

@@ -1,0 +1,26 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the paper below."
+title: "IDEAL: Iterative Design And Learning"
+authors:
+  - family-names: Wu
+    given-names: Haochen
+version: 1.0.0
+license: MIT
+repository-code: "https://github.com/hcaawu/IDEAL"
+preferred-citation:
+  type: article
+  title: "Multi-Agent Team Co-Design of Behavior and Composition for Operational Requirements"
+  authors:
+    - family-names: Wu
+      given-names: Haochen
+    - family-names: Kanchi
+      given-names: Anirudh
+    - family-names: Bayrak
+      given-names: Alparslan Emrah
+    - family-names: Sapunkov
+      given-names: Oleg B.
+    - family-names: Epureanu
+      given-names: Bogdan I.
+  journal: "Autonomous Agents and Multi-Agent Systems"
+  year: 2025
+  notes: "Under review"
