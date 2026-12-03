@@ -1,0 +1,9 @@
+effect,metric,a,b,mean_diff,lo,hi
+IDEAL staged training vs from scratch (Team-1),J_D,ideal/dqn_shaped,ideal/dqn_w075_scratch,1.14,0.409875,2.050124999999999
+IDEAL staged training vs from scratch (Team-1),Return,ideal/dqn_shaped,ideal/dqn_w075_scratch,-2.50936866499513,-2.94905938224946,-2.1515870582277463
+design-first seed 6 vs seed 7,J_D,design_first/dqn_shaped,design_first/dqn_shaped_seed7,-9.03,-10.08525,-8.044375000000004
+design-first seed 6 vs seed 7,Return,design_first/dqn_shaped,design_first/dqn_shaped_seed7,2.193606453375746,1.5763577204182975,2.882617651705838
+Team-1 IDEAL policy vs design-first seed 7,J_D,ideal/dqn_shaped,design_first/dqn_shaped_seed7,-16.895,-18.33025,-15.354875000000002
+Team-1 IDEAL policy vs design-first seed 7,Return,ideal/dqn_shaped,design_first/dqn_shaped_seed7,7.291769110745317,6.459321178585494,8.165004200111738
+Team-1 from scratch vs design-first seed 7,J_D,ideal/dqn_w075_scratch,design_first/dqn_shaped_seed7,-18.035,-19.415,-16.744500000000002
+Team-1 from scratch vs design-first seed 7,Return,ideal/dqn_w075_scratch,design_first/dqn_shaped_seed7,9.801137775740449,9.035144255031723,10.57461888369013

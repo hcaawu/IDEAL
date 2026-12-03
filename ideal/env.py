@@ -295,11 +295,15 @@ class FireRescueEnv:
 
         for t in range(N_TASKS):
             belief = self._predict(belief, t, infos[t][1] if t in infos else 0)
+        return self._observe(belief, infos), rewards
+
+    def _observe(self, belief, infos):
+        """Bayes update of the predicted belief with the shared observations."""
         for t, info in infos.items():
             lik = self.observe_prob[t, min(info[2], N_CAPA_LEVELS - 1), min(info[3], N_CAPA_LEVELS - 1)][:, info[0]]
             b = lik * belief[t, :]
             belief[t, :] = b / np.sum(b)
-        return belief, rewards
+        return belief
 
     # -- reward -----------------------------------------------------------------
     def _rewards(self, believed, assignment, infos):

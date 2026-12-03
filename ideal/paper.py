@@ -138,3 +138,31 @@ def team_of(run: Run, for_eval: bool = False) -> List[List[int]]:
     """Capabilities of the active agents of a run."""
     team = run.eval_team if (for_eval and run.eval_team) else run.team
     return [team[i] for i in run.active_agents]
+
+
+# -- Comparison with MATA baselines (Sec. "Comparison with MATA Baselines", Appendix B) --
+IDEAL_TEAM = [[1, 2], [2, 1], [2, 2], [3, 0], [3, 1], [3, 2]]  # Team-1, selection Iter6
+# Best of the 8,008 six-agent teams of the 11 agent types under the MILP controller.
+DESIGN_FIRST = [[1, 2], [1, 2], [1, 2], [1, 2], [3, 0], [3, 0]]
+BASELINE_TEAMS = {"homo": HOMO, "hetero": HETERO, "design_first": DESIGN_FIRST, "ideal": IDEAL_TEAM}
+
+# Policies trained for the comparison (6000 episodes from scratch; checkpoint selected on the
+# validation episodes). These runs keep the prohibitive -50 penalties also at omega_r = 0
+# (RewardConfig(weight=0)), unlike the hand-picked omega_r = 0 runs (UNSHAPED).
+for key, team, w, tag, seed, label in [
+    ("ideal_w0", IDEAL_TEAM, 0.0, "6", 6, "IDEAL team, omega_r = 0"),
+    ("df_w0", DESIGN_FIRST, 0.0, "4", 6, "design-first team, omega_r = 0"),
+    ("df_w075", DESIGN_FIRST, 0.75, "9", 6, "design-first team, omega_r = 0.75"),
+    ("df_w075_seed7", DESIGN_FIRST, 0.75, "6", 7, "design-first team, omega_r = 0.75, second seed"),
+    ("ideal_w075_scratch", IDEAL_TEAM, 0.75, "6", 6, "IDEAL team trained from scratch, omega_r = 0.75"),
+]:
+    _add(Run(key=key, source=f"baselines/{key}", team=team, reward=SHAPED.with_weight(w), episodes=6000,
+             checkpoint=tag, group="baselines", label=label, notes=f"training seed {seed}"))
+
+# Policy of each (team, controller) cell of the baseline grid.
+BASELINE_POLICIES = {
+    ("homo", "dqn_w0"): "homo_w0.0", ("homo", "dqn_shaped"): "homo_w0.5",
+    ("hetero", "dqn_w0"): "hetero_w0.0", ("hetero", "dqn_shaped"): "hetero_w0.75",
+    ("design_first", "dqn_w0"): "df_w0", ("design_first", "dqn_shaped"): "df_w075",
+    ("ideal", "dqn_w0"): "ideal_w0", ("ideal", "dqn_shaped"): "selection_iter6",
+}

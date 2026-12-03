@@ -15,7 +15,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from ideal import metrics as M  # noqa: E402
-from ideal.design import DesignConfig, design_step  # noqa: E402
+from ideal.design import DesignConfig, design_step, slower  # noqa: E402
 from ideal.io import load_behavior  # noqa: E402
 from ideal.paper import (ADJUST_THRESHOLD, FINAL_TEAMS, RUNS, SELECTION_THRESHOLDS,  # noqa: E402
                          UTILITY_WEIGHTS, team_of)
@@ -129,9 +129,24 @@ def final_teams():
               f"median usage={usage} min steps={perf['min_F']}  [{mark(ok)}]")
 
 
+def stopping():
+    print("\nStopping rule: stop when the median completion steps increase (paper stops after the last iteration)")
+    for name, keys in [("selection", [f"selection_iter{i}" for i in range(1, 8)]),
+                       ("adjustment P1", ["adjust_init"] + [f"adjust_p1_iter{i}" for i in range(1, 5)]),
+                       ("adjustment P2", ["adjust_init"] + [f"adjust_p2_iter{i}" for i in range(1, 4)])]:
+        perfs = []
+        for key in keys:
+            run, data = data_of(key)
+            perfs.append(M.performance(data, team_of(run, for_eval=True)))
+        stops = [slower(perfs[i], perfs[i - 1], DesignConfig()) for i in range(1, len(perfs))]
+        ok = stops == [False] * (len(stops) - 1) + [True]
+        print(f"  {name:<14} median steps {[p['median_F'] for p in perfs]} -> stops at the last iteration  [{mark(ok)}]")
+
+
 if __name__ == "__main__":
     table1()
     selection()
     adjustment()
     final_teams()
+    stopping()
     print(f"\n{sum(checks)}/{len(checks)} table rows match the paper.")

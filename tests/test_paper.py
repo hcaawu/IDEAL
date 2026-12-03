@@ -60,3 +60,17 @@ def test_released_models_reproduce_behavior_data():
     import evaluate_models as E
     ok, episodes, _ = E.check(RUNS["hetero_w0.75"], ROOT / "models")
     assert ok and episodes == 200
+
+
+@pytest.mark.skipif(importlib.util.find_spec("pulp") is None, reason="needs PuLP and highspy")
+def test_milp_baseline_matches_paper():
+    import pandas as pd
+    from ideal.controllers import MILPController
+    from ideal.paper import BASELINE_TEAMS
+    from ideal.rollout import make_env, run_episodes
+
+    team = BASELINE_TEAMS["ideal"]
+    episodes = run_episodes(make_env(team), MILPController(team), n_episodes=20)
+    ref = pd.read_csv(ROOT / "data" / "baselines" / "grid_episodes.csv")
+    ref = ref[(ref.team == "ideal") & (ref.ctrl == "milp")].head(20)
+    assert [M.cumulative_demand(e["state"]) for e in episodes] == list(ref.J_D)

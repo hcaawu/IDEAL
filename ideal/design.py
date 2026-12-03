@@ -9,7 +9,8 @@ with Composition Design:
 * If there is nothing to remove or add, try removing the agent with the lowest
   utility.
 * Stop when the composition no longer changes, or when the latest change made
-  the operation slower (the previous team is returned).
+  the operation slower: the median number of steps to complete all tasks
+  increased (the previous team is returned).
 
 All thresholds and weights are in :class:`DesignConfig`; nothing else in the
 loop needs domain knowledge.
@@ -37,8 +38,8 @@ class DesignConfig:
             else changes.
         rescue_rule: Requirement used for the rescue capability gap
             (see :func:`ideal.metrics.capability_need`).
-        max_slowdown: Stop if the mean completion steps grow by more than this
-            (or the success rate drops by more than ``max_success_drop``).
+        max_slowdown: Stop if the median number of steps to complete all
+            tasks grows by more than this. The paper stops on any increase (0).
     """
 
     utility_weights: Sequence[float] = (0.3, 0.7)
@@ -47,8 +48,7 @@ class DesignConfig:
     allow_add: bool = True
     try_remove_least: bool = True
     rescue_rule: str = "fire_is_1"
-    max_slowdown: float = 0.3
-    max_success_drop: float = 0.05
+    max_slowdown: float = 0.0
 
 
 @dataclass
@@ -92,10 +92,10 @@ def design_step(team, data, cfg: DesignConfig = DesignConfig()) -> DesignStep:
 
 
 def slower(perf, previous, cfg: DesignConfig) -> bool:
+    """The paper's stopping rule: the median completion steps increased."""
     # A team that never completes within the horizon counts as taking the whole horizon.
-    steps, prev_steps = (np.nan_to_num(p["mu_F"], nan=metrics.HORIZON) for p in (perf, previous))
-    return (steps - prev_steps > cfg.max_slowdown
-            or previous["rho"] - perf["rho"] > cfg.max_success_drop)
+    steps, prev_steps = (np.nan_to_num(p["median_F"], nan=metrics.HORIZON) for p in (perf, previous))
+    return steps - prev_steps > cfg.max_slowdown
 
 
 @dataclass

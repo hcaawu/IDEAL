@@ -140,3 +140,75 @@ def table_row(perf: Dict) -> Dict[str, float]:
 def agents_of(data, active: Sequence[int]):
     """Restrict behavior data to the active agents (rows of ``decision``)."""
     return dict(data, decision=data["decision"][:, list(active), :])
+
+
+# -- Comparison with MATA baselines ----------------------------------------------
+
+def cumulative_demand(state, horizon=30) -> float:
+    """J_D: total remaining demand summed over the steps of an episode (true state, no shaping)."""
+    return float(np.asarray(state)[:, :horizon].sum())
+
+
+def over_usage(state, decision, team, horizon=HORIZON):
+    """Capability units applied beyond need in the first ``horizon`` steps, and the number of
+    (step, task) pairs with over-usage. Beyond need means: fire, more than level + 1; rescue,
+    more than the level; any capability on a finished task, or on a rescue while the fire
+    at its site is above level 2."""
+    team = np.asarray(team)
+    s = np.asarray(state).astype(int)
+    d = np.asarray(decision).astype(int)
+    units = events = 0
+    for t in range(min(horizon, s.shape[1])):
+        for j in range(N_TASKS):
+            applied = int(sum(team[i, j % 2] for i in range(len(team)) if d[i, t] == j + 1))
+            if applied == 0:
+                continue
+            if s[j, t] == 0:
+                u = applied
+            elif j % 2 == 0:
+                u = max(0, applied - s[j, t] - 1)
+            elif s[j - 1, t] > 2:
+                u = applied
+            else:
+                u = max(0, applied - s[j, t])
+            units += u
+            events += int(u > 0)
+    return units, events
+
+
+def baseline_metrics(state, decision, team, horizon=HORIZON) -> Dict:
+    """Per-episode metrics of the baseline tables (Table-1 metrics plus J_D and over-usage)."""
+    m = episode_metrics(np.asarray(state), np.asarray(decision).astype(int), team, horizon)
+    units, events = over_usage(state, decision, team, horizon)
+    done = np.where((np.asarray(state) == 0).all(axis=0))[0]
+    m.update(J_D=cumulative_demand(state), over=units, over_events=events,
+             steps_30=int(done[0]) if done.size else None)
+    return m
+
+
+def summarize(rows) -> Dict:
+    """Means and standard deviations of baseline metrics over episodes."""
+    steps = np.array([r["steps"] for r in rows if r["steps"] is not None], dtype=float)
+    out = dict(n=len(rows), rho_H=len(steps) / len(rows),
+               mu_F=steps.mean() if len(steps) else np.nan, sd_F=steps.std() if len(steps) else np.nan)
+    for key, name in [("usage", "C"), ("idle", "I"), ("reconfig", "S"), ("J_D", "J"), ("over", "over")]:
+        v = np.array([r[key] for r in rows], dtype=float)
+        out["J_D" if name == "J" else ("over" if name == "over" else f"mu_{name}")] = v.mean()
+        out[f"sd_{name}"] = v.std()
+    out["rho_30"] = float(np.mean([r["steps_30"] is not None for r in rows]))
+    return out
+
+
+def bootstrap_ci(x, n=2000, alpha=0.05, seed=0):
+    """Percentile bootstrap confidence interval of the mean."""
+    x = np.asarray(x, dtype=float)
+    x = x[~np.isnan(x)]
+    rng = np.random.default_rng(seed)
+    means = [rng.choice(x, x.size, replace=True).mean() for _ in range(n)]
+    return tuple(np.quantile(means, [alpha / 2, 1 - alpha / 2]))
+
+
+def paired_difference(a, b, seed=0):
+    """Mean of the paired differences a - b over common episodes, with a bootstrap 95% CI."""
+    d = np.asarray(a, dtype=float) - np.asarray(b, dtype=float)
+    return float(np.nanmean(d)), bootstrap_ci(d, seed=seed)
